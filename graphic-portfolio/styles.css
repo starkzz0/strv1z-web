@@ -440,7 +440,7 @@ footer a:hover{color:var(--text)}
 @media(prefers-reduced-motion:reduce){.loader{display:none}}
 
 /* ---------- category fan-cards (stack fans out on hover / while open) ---------- */
-.cat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--ws)}
+.cat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(var(--ws) + 16px)}
 /* folders + grid share one full-bleed column with identical --ws gutters so
    both blocks line up on every edge (left / right / between cards) */
 #formats,#workIndex{max-width:none;padding-left:var(--ws);padding-right:var(--ws)}
@@ -458,9 +458,9 @@ footer a:hover{color:var(--text)}
 
 .cat-name{font-family:var(--head);font-weight:700;font-size:1.5rem;letter-spacing:-.02em;text-transform:uppercase;color:var(--text);display:flex;justify-content:space-between;align-items:baseline}
 .cat-count{font-family:var(--mono);font-size:12px;font-weight:400;letter-spacing:.1em;color:var(--muted)}
-.cat:hover .b1,.cat.open .b1{transform:rotate(-13deg) translate(-13%,-3%)}
-.cat:hover .b2,.cat.open .b2{transform:rotate(11deg) translate(13%,0%)}
-.cat:hover .cat-glass,.cat.open .cat-glass{transform:translateY(-8px)}
+.cat:hover .b1,.cat.open .b1{transform:rotate(-10deg) translate(-9%,-2%)}
+.cat:hover .b2,.cat.open .b2{transform:rotate(8deg) translate(9%,0%)}
+.cat:hover .cat-glass,.cat.open .cat-glass{transform:translateY(-6px)}
 .cat.open .cat-glass{border-color:var(--text)}
 @media(prefers-reduced-motion:reduce){.cat-layer,.cat-glass{transition:none}}
 @media(max-width:860px){
