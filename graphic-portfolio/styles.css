@@ -383,7 +383,7 @@ html.scroll-locked{overflow:hidden}
 .pv-glow[src=""]{display:none}
 .pv-backdrop.open .pv.go{transform:none;opacity:1}
 .pv-backdrop.closing .pv{transform:scale(.99);opacity:0}
-.pv-x{position:absolute;top:10px;right:calc((100% - var(--pw,100%)) / 2 + 10px);z-index:6;background:rgba(21,26,32,.72);border:1px solid var(--border);color:var(--text);border-radius:999px;width:44px;height:44px;cursor:pointer;font-size:15px;line-height:1;transition:border-color .2s ease}
+.pv-x{position:absolute;top:10px;right:calc((100% - var(--pw,100%)) / 2 + 10px);z-index:6;background:rgba(21,26,32,.72);border:1px solid var(--border);color:var(--text);border-radius:999px;width:44px;height:44px;cursor:pointer;font-size:15px;line-height:1;transition:border-color .2s ease,opacity .25s ease,visibility 0s}
 .pv-x:hover{border-color:var(--text)}
 #workClose:focus-visible{outline:2px solid var(--text);outline-offset:2px}
 .pv-art{position:relative;z-index:1;min-width:0}
@@ -394,6 +394,8 @@ html.scroll-locked{overflow:hidden}
 #workModal .pv.fading .pv-art img{opacity:0}
 /* zoom mode (+ button / click poster): scale up, drag to pan */
 #workModal .pv.zoomed .pv-art img{transform:scale(1.8) translate(var(--zx,0px),var(--zy,0px));cursor:grab}
+/* while zoomed the top close fades away (bottom-bar ✕ still closes); returns on zoom-out */
+#workModal .pv.zoomed .pv-x{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s ease,border-color .2s ease,visibility 0s .25s}
 #workModal .pv.zoomed .pv-art.panning img{transition:none;cursor:grabbing}
 /* floating viewer toolbar — fixed inside the backdrop, so it only shows while open */
 .pv-bar{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:8;display:flex;align-items:center;gap:4px;padding:6px;background:rgba(34,34,36,.58);border:1px solid rgba(230,235,240,.14);border-radius:999px;box-shadow:0 14px 36px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.09);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5)}
@@ -427,6 +429,10 @@ html.scroll-locked{overflow:hidden}
   .pv-backdrop{padding:12px 12px max(84px,calc(env(safe-area-inset-bottom) + 64px))}
   .pv{gap:16px}
   .pv-art img{max-height:min(64dvh,760px)}
+  /* landscape posters fill a 4:3 frame on phones instead of letterboxing into
+     a short band; portrait posters keep the full uncropped contain above */
+  #workModal .pv.is-landscape .pv-art{width:100%;aspect-ratio:4/3}
+  #workModal .pv.is-landscape .pv-art img{width:100%;height:100%;max-height:none;object-fit:cover}
   .pv-title{font-size:24px}
 }
 .cols{display:grid;grid-template-columns:1fr 1fr 1fr;gap:24px;align-items:end}

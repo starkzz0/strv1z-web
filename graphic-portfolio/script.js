@@ -442,7 +442,12 @@ const WORKS = [
     if(!box || !media) return;
     /* offsetWidth (layout size) not getBoundingClientRect: the open animation
        scales .pv from .985, which would undersize --pw by 1.5% permanently */
-    const apply = ()=>{ if(media.naturalWidth) box.style.setProperty("--pw", Math.round(media.offsetWidth || media.getBoundingClientRect().width) + "px"); };
+    const apply = ()=>{
+      if(!media.naturalWidth) return;
+      box.style.setProperty("--pw", Math.round(media.offsetWidth || media.getBoundingClientRect().width) + "px");
+      const nat = media.naturalWidth / media.naturalHeight;
+      box.classList.toggle("is-landscape", nat > 1.2 && nat < 2.0);
+    };
     if(media.complete && media.naturalWidth) apply();
     if(!media.dataset.pwBound){
       media.dataset.pwBound = "1";
