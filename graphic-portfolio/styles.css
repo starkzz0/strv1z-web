@@ -387,7 +387,10 @@ html.scroll-locked{overflow:hidden}
 .pv-x:hover{border-color:var(--text)}
 #workClose:focus-visible{outline:2px solid var(--text);outline-offset:2px}
 .pv-art{position:relative;z-index:1;min-width:0}
-.pv-art img{height:min(68dvh,820px);width:auto;max-width:100%;display:block;border-radius:14px;border:1px solid rgba(230,235,240,.14);box-shadow:0 24px 70px rgba(0,0,0,.55);transition:opacity .3s ease,transform .35s cubic-bezier(.22,1,.36,1);cursor:zoom-in}
+/* max-width/max-height (not a forced height): the poster keeps its natural
+   aspect ratio at every viewport — a fixed height + max-width clamp squished
+   landscape posters tall-and-thin on narrow/mobile screens */
+.pv-art img{width:auto;height:auto;max-width:100%;max-height:min(68dvh,820px);object-fit:contain;display:block;border-radius:14px;border:1px solid rgba(230,235,240,.14);box-shadow:0 24px 70px rgba(0,0,0,.55);transition:opacity .3s ease,transform .35s cubic-bezier(.22,1,.36,1);cursor:zoom-in}
 #workModal .pv.fading .pv-art img{opacity:0}
 /* zoom mode (+ button / click poster): scale up, drag to pan */
 #workModal .pv.zoomed .pv-art img{transform:scale(1.8) translate(var(--zx,0px),var(--zy,0px));cursor:grab}
@@ -423,7 +426,7 @@ html.scroll-locked{overflow:hidden}
 @media(max-width:899px){
   .pv-backdrop{padding:12px 12px max(84px,calc(env(safe-area-inset-bottom) + 64px))}
   .pv{gap:16px}
-  .pv-art img{height:min(64dvh,760px)}
+  .pv-art img{max-height:min(64dvh,760px)}
   .pv-title{font-size:24px}
 }
 .cols{display:grid;grid-template-columns:1fr 1fr 1fr;gap:24px;align-items:end}
