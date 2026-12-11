@@ -2,7 +2,7 @@
    MAP: tokens → header → heroes → sections → featured/tilted → works index →
         about → faq → forms/buttons → shop → modal → cart → packages → terms/TOC →
         footer → cursor → reveal → loader → responsive.
-   RULES: 1px borders only · no gradients · inversion via --hl sparingly.
+   RULES: 1px borders only · dark-glass surfaces over the body::before ambience · inversion via --hl sparingly.
    To recolor: edit :root. To respacing: see "sheet / sections" scale. */
 /* self-hosted Neue Montreal (fonts/*.woff2, converted from licensed OTFs) -
    replaces the dead cdnfonts CDN. Only used faces are declared; Light pair
@@ -14,7 +14,7 @@
 @font-face{font-family:"Neue Montreal";src:url("fonts/NeueMontreal-Bold.woff2") format("woff2");font-weight:700;font-style:normal;font-display:swap}
 @font-face{font-family:"Neue Montreal";src:url("fonts/NeueMontreal-BoldItalic.woff2") format("woff2");font-weight:700;font-style:italic;font-display:swap}
 :root{
-  --bg:#0D1014; --surface:#151A20; --hover:rgba(230,235,240,.08);
+  --bg:rgba(13,16,20,.86); --surface:rgba(21,26,32,.68); --hover:rgba(230,235,240,.08);
   --text:#E6EBF0; --muted:#8F9BA8;
   --border:#262E37;
   --hl:#E6EBF0; --hl-hover:#F2F6FA; --on-hl:#0D1014;
@@ -39,7 +39,11 @@ html.lenis,html.lenis body{height:auto}
 /* swipe transition: body slides/fades out, next document slides in on the
    matching curve (see .enter-fwd/.enter-back). Durations pair with the JS
    navigation delay below so the page is never cut mid-motion. */
-body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:15px;line-height:1.65;font-synthesis:none;-webkit-font-smoothing:antialiased;animation:pageIn .4s ease;transition:opacity .26s ease,transform .34s cubic-bezier(.22,1,.36,1);overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:15px;line-height:1.65;font-synthesis:none;-webkit-font-smoothing:antialiased;animation:pageIn .4s ease;transition:opacity .26s ease,transform .34s cubic-bezier(.22,1,.36,1);overflow-x:clip;isolation:isolate}
+/* dark-glass ambience: very dark fixed glow layer under the translucent surfaces.
+   isolation on body keeps this negative-z layer above body's own translucent bg. */
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(1000px 650px at 25% 20%,rgba(96,124,168,.10),transparent 62%),radial-gradient(900px 600px at 12% -10%,rgba(84,110,150,.18),transparent 60%),radial-gradient(1000px 700px at 95% 110%,rgba(160,115,55,.12),transparent 60%),radial-gradient(760px 520px at 58% 45%,rgba(52,64,84,.14),transparent 65%),#0B0E12;background-size:190% 190%,auto,auto,auto,auto;animation:glassDrift 38s ease-in-out infinite alternate}
+@keyframes glassDrift{from{background-position:0% 0%,0 0,0 0,0 0,0 0}to{background-position:70% 60%,0 0,0 0,0 0,0 0}}
 body.leaving{opacity:0}
 body.leaving-fwd{opacity:0;transform:translateX(-72px)}
 body.leaving-back{opacity:0;transform:translateX(72px)}
@@ -74,7 +78,7 @@ html.scroll-locked{overflow:hidden}
 .lereve-nav{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:50;display:flex;justify-content:space-between;align-items:center;gap:30px;max-width:calc(100vw - 24px);padding:8px 8px 8px 20px;background:var(--bg);border:1px solid var(--border);border-radius:999px;pointer-events:auto;transition:border-color .3s ease}
 .lereve-nav.scrolled{border-color:var(--border)}
 @supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
-  .lereve-nav{background:rgba(13,16,20,.55);-webkit-backdrop-filter:blur(16px) saturate(1.3);backdrop-filter:blur(16px) saturate(1.3)}
+  .lereve-nav{background:rgba(13,16,20,.62);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4)}
 }
 .lereve-brand{pointer-events:auto;font-family:var(--serif);font-style:italic;font-size:1.15rem;letter-spacing:.01em;color:var(--text);text-decoration:none;min-width:90px}
 .lereve-links{pointer-events:auto;display:flex;gap:4px;align-items:center}
@@ -102,31 +106,21 @@ html.scroll-locked{overflow:hidden}
 @media(prefers-reduced-motion:reduce){.work-drop,.work-drop-item{transition:none}}
 
 /* ---------- homepage gallery hero: 100vh moving poster wall ---------- */
-.gallery-hero{position:relative;min-height:100vh;min-height:100svh;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#0D1014}
-/* ---------- front hero: split monumental wordmark (STR / V1Z), brand dark ----------
-   KAI-style: condensed caps at the edges, meta corners, handwritten notes, empty middle.
-   Scoped to .hero-kai — everything below stays dark. */
-.hero-kai{flex-direction:column;justify-content:flex-end;padding:0 clamp(16px,2.25vw,40px) clamp(20px,3vh,36px)}
-/* single monumental headline + attached sub row (no more split columns) */
-.kai-hero{display:flex;flex-direction:column;justify-content:flex-end;width:100%}
-.kai-headline{margin:0;font-family:Oswald,"Arial Narrow",sans-serif;font-weight:700;font-size:clamp(72px,32vw,560px);line-height:.86;letter-spacing:0;text-transform:uppercase;white-space:nowrap}
-.kai-sub{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;width:100%;margin-top:clamp(16px,3vh,30px)}
-.kai-block{min-width:0}
-.kai-block.right{text-align:right}
-
-.kai-meta{margin-top:0;font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;line-height:1.4;color:var(--muted)}
-.kai-meta p{margin:0 0 14px}
-/* location row: the note tucks beside the address lines (reference), not below */
-.kai-loc{display:flex;align-items:flex-start;gap:18px}
+.gallery-hero{position:relative;min-height:100vh;min-height:100svh;display:flex;align-items:center;justify-content:center;overflow:hidden;background:transparent}
+/* ---------- front hero: centred landing — brand mark, intro, [ selected work ] ----------
+   Reference-style minimal hero: name with a white mark between STR and V1Z,
+   a short muted intro, and a letterspaced index line anchoring to #works. */
+.hero-land{flex-direction:column;justify-content:center;padding:96px 24px 64px;text-align:center}
+.land{display:flex;flex-direction:column;align-items:center}
+.land-brand{margin:0;display:flex;align-items:center;justify-content:center;gap:.12em;font-family:var(--head);font-weight:700;font-size:clamp(26px,4.2vw,42px);line-height:1;letter-spacing:.06em;text-transform:uppercase;color:#EDEEF0}
+.land-mark{display:inline-grid;place-items:center;width:1.05em;height:1.06em;background:#EDEEF0;border-radius:3px;overflow:hidden;line-height:1}
+.land-mark svg{width:100%;height:100%;display:block}
+.land-copy{margin:28px 0 0;max-width:34rem;font-size:clamp(15px,1.7vw,19px);line-height:1.55;color:#9AA0A6}
+.land-index{margin:34px 0 0;font-family:var(--mono);font-size:11px;letter-spacing:.34em;text-transform:uppercase;color:var(--muted);text-decoration:none;transition:color .2s ease}
+.land-index:hover,.land-index:focus-visible{color:var(--text)}
 @media(max-width:640px){
-  .kai-loc{flex-direction:column;gap:6px}
-}
-@media(max-width:640px){
-  .kai-sub{flex-direction:column;gap:14px}
-
-  .kai-block.right{text-align:left}
-  .kai-headline{font-size:clamp(64px,31vw,200px)}
-  .kai-meta{font-size:12px}
+  .hero-land{padding:84px 20px 48px}
+  .land-copy{font-size:15px}
 }
 .warp-text{position:relative;display:block;width:100%;height:100%;min-height:220px;overflow:hidden;isolation:isolate;border-radius:inherit}
 .warp-text canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -377,45 +371,60 @@ html.scroll-locked{overflow:hidden}
 .work-peek.on{opacity:1;transform:scale(1)}
 .work-peek img{width:100%;height:100%;object-fit:cover}
 
-/* ---------- project lightbox: full-viewport card, scrollable info, pinned nav ---------- */
-.pv-backdrop{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:32px;background:rgba(13,16,20,.92);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s ease,visibility 0s linear .2s}
-@supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
-  .pv-backdrop{-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
-}
+/* ---------- project lightbox: poster stage + caption, reference-style detail ---------- */
+.pv-backdrop{position:fixed;inset:0;z-index:100;display:grid;align-items:safe center;justify-items:center;overflow-y:auto;padding:20px 20px max(92px,calc(env(safe-area-inset-bottom) + 72px));background:var(--bg);-webkit-backdrop-filter:blur(10px) saturate(1.3);backdrop-filter:blur(10px) saturate(1.3);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s ease,visibility 0s linear .2s}
 .pv-backdrop.open{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .2s ease,visibility 0s}
-.pv{position:relative;background:var(--surface);border:1px solid var(--border);border-radius:16px;width:min(1200px,100%);height:min(760px,calc(100dvh - 64px));display:grid;grid-template-columns:minmax(0,1fr) 360px;grid-template-rows:minmax(0,1fr);overflow:hidden;transform:scale(.98);opacity:0;transition:transform .25s cubic-bezier(.16,1,.3,1),opacity .25s ease;will-change:transform,opacity}
+/* --pw = displayed poster width in px, set by script.js on media load/resize.
+   Caption and close button align to the poster box (--pw),
+   not to this wider container, so framing is even for portrait and landscape alike. */
+.pv{--pw:100%;position:relative;width:min(1180px,100%);margin:0;display:flex;flex-direction:column;gap:20px;transform:scale(.985);opacity:0;transition:transform .25s cubic-bezier(.16,1,.3,1),opacity .25s ease;will-change:transform,opacity}
+.pv-stage{position:relative;margin:0;display:grid;place-items:center}
+.pv-glow{position:absolute;inset:-5% -3%;width:106%;height:110%;object-fit:cover;filter:blur(64px) saturate(1.25);opacity:.18;pointer-events:none}
+.pv-glow[src=""]{display:none}
 .pv-backdrop.open .pv.go{transform:none;opacity:1}
 .pv-backdrop.closing .pv{transform:scale(.99);opacity:0}
-.pv-x{position:absolute;top:16px;right:16px;z-index:2;background:rgba(21,26,32,.9);border:1px solid var(--border);color:var(--text);border-radius:999px;width:44px;height:44px;cursor:pointer;font-size:15px;line-height:1}
+.pv-x{position:absolute;top:10px;right:calc((100% - var(--pw,100%)) / 2 + 10px);z-index:6;background:rgba(21,26,32,.72);border:1px solid var(--border);color:var(--text);border-radius:999px;width:44px;height:44px;cursor:pointer;font-size:15px;line-height:1;transition:border-color .2s ease}
 .pv-x:hover{border-color:var(--text)}
 #workClose:focus-visible{outline:2px solid var(--text);outline-offset:2px}
-.pv-art{background:var(--bg);padding:24px;display:grid;place-items:center;position:relative;min-width:0;min-height:0}
-.pv-art img{max-width:100%;max-height:100%;width:auto;height:auto;min-width:0;min-height:0;object-fit:contain;display:block;border-radius:10px;border:1px solid var(--border);transition:opacity .2s ease}
-#workModal .pv.stepping .pv-art img{opacity:0}
-.pv-info{display:flex;flex-direction:column;min-height:0;min-width:0;border-left:1px solid var(--border);padding:28px 28px 0;overflow-y:auto}
-.pv-info h3{margin:0;font-family:var(--head);font-weight:700;font-size:clamp(22px,2.2vw,32px);line-height:1.05;letter-spacing:-.02em;text-transform:uppercase}
-.pv-meta{margin:16px 0 0;padding:0}
-.pv-meta>div{display:grid;grid-template-columns:92px 1fr;gap:12px;padding:9px 0;border-top:1px solid var(--border)}
-.pv-meta>div:first-child{border-top:0;padding-top:0}
-.pv-meta dt,.pv-meta dd{margin:0;font-family:var(--mono);font-size:13px;letter-spacing:.08em;text-transform:uppercase;line-height:1.5}
-.pv-meta dt{color:var(--muted)}
-.pv-meta dd{color:var(--text)}
-.pv-variants-label{font-family:var(--mono);font-size:10px;letter-spacing:.18em;color:var(--muted);margin:18px 0 10px}
-.pv-variants{display:flex;gap:8px;flex-wrap:wrap}
-.pv-variants button{font-family:var(--mono);font-size:12px;letter-spacing:.08em;padding:9px 16px;border-radius:8px;border:1px solid var(--border);background:none;color:var(--muted);cursor:pointer;transition:background .15s ease,color .15s ease}
+.pv-art{position:relative;z-index:1;min-width:0}
+.pv-art img{height:min(68dvh,820px);width:auto;max-width:100%;display:block;border-radius:14px;border:1px solid rgba(230,235,240,.14);box-shadow:0 24px 70px rgba(0,0,0,.55);transition:opacity .3s ease,transform .35s cubic-bezier(.22,1,.36,1);cursor:zoom-in}
+#workModal .pv.fading .pv-art img{opacity:0}
+/* zoom mode (+ button / click poster): scale up, drag to pan */
+#workModal .pv.zoomed .pv-art img{transform:scale(1.8) translate(var(--zx,0px),var(--zy,0px));cursor:grab}
+#workModal .pv.zoomed .pv-art.panning img{transition:none;cursor:grabbing}
+/* floating viewer toolbar — fixed inside the backdrop, so it only shows while open */
+.pv-bar{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:8;display:flex;align-items:center;gap:4px;padding:6px;background:rgba(34,34,36,.58);border:1px solid rgba(230,235,240,.14);border-radius:999px;box-shadow:0 14px 36px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.09);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5)}
+.pv-bar-btn{width:42px;height:42px;border-radius:999px;border:0;background:transparent;color:#EDEDEF;display:grid;place-items:center;cursor:pointer;transition:background .18s ease,transform .18s ease}
+.pv-bar-btn:hover{background:rgba(230,235,240,.12)}
+.pv-bar-btn:active{transform:scale(.94)}
+.pv-bar-btn:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+.pv-bar-btn svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.pv-bar-btn[aria-pressed="true"]{background:rgba(230,235,240,.18)}
+.pv-bar-close{background:rgba(230,235,240,.13);margin-left:8px}
+.pv-bar-close:hover{background:rgba(230,235,240,.22)}
+/* caption: centred title, then dimensions · date · palette row — nothing else */
+.pv-info{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%}
+.pv-title{margin:0;text-align:center;font-family:var(--head);font-weight:700;font-size:clamp(24px,3.2vw,38px);line-height:1.1;letter-spacing:-.02em;text-transform:uppercase;color:var(--text)}
+.pv-variants-label{font-family:var(--mono);font-size:10px;letter-spacing:.18em;color:var(--muted);margin:4px 0 0;text-align:center}
+.pv-variants{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.pv-variants button{font-family:var(--mono);font-size:12px;letter-spacing:.08em;padding:8px 15px;border-radius:999px;border:1px solid var(--border);background:none;color:var(--muted);cursor:pointer;transition:background .15s ease,color .15s ease}
 .pv-variants button.on{background:var(--hl);border-color:var(--hl);color:var(--on-hl);font-weight:600}
 .pv-variants[hidden],.pv-variants-label[hidden]{display:none}
-.pv-foot{display:flex;align-items:center;gap:12px;border-top:1px solid var(--border);padding:16px 0;flex:none;margin-top:auto;position:sticky;bottom:0;background:var(--surface)}
-.pv-foot button{flex:1;min-height:44px;font-family:var(--mono);font-size:11px;letter-spacing:.1em;background:none;border:1px solid var(--border);color:var(--muted);border-radius:8px;padding:9px 14px;cursor:pointer}
-.pv-foot button:hover{border-color:var(--text);color:var(--text)}
-.pv-counter{font-family:var(--mono);font-size:12px;letter-spacing:.1em;color:var(--muted);white-space:nowrap}
+.pv-meta-row{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:4px}
+.pv-dims,.pv-date{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+.pv-dims:empty,.pv-date:empty{display:none}
+.pv-sep{color:var(--muted);opacity:.55}
+.pv-meta-row:has(> .pv-dims:empty) > .pv-sep:first-of-type{display:none}
+.pv-meta-row:has(> .pv-date:empty) > .pv-sep:last-of-type{display:none}
+/* palette sits in a frosted chip so the blur is visible around the (true-colour) swatches */
+.pv-swatches{display:inline-flex;gap:6px;padding:5px 7px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(230,235,240,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 4px 14px rgba(0,0,0,.30);-webkit-backdrop-filter:blur(12px) saturate(1.4);backdrop-filter:blur(12px) saturate(1.4)}
+.pv-swatch{width:19px;height:19px;border-radius:5px;border:1px solid rgba(230,235,240,.22);padding:0;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 2px 6px rgba(0,0,0,.35);-webkit-backdrop-filter:blur(6px) saturate(1.3);backdrop-filter:blur(6px) saturate(1.3);transition:transform .15s ease}
+.pv-swatch:hover{transform:scale(1.14)}
 @media(max-width:899px){
-  .pv-backdrop{padding:12px}
-  .pv{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto;height:calc(100dvh - 32px);padding-bottom:max(16px,env(safe-area-inset-bottom))}
-  .pv-art{padding:12px}
-  .pv-info{border-left:0;border-top:1px solid var(--border);padding:20px 20px 0;max-height:40dvh}
-  #workClose{top:12px;right:12px}
-  .pv-info h3{font-size:clamp(20px,6vw,28px)}
+  .pv-backdrop{padding:12px 12px max(84px,calc(env(safe-area-inset-bottom) + 64px))}
+  .pv{gap:16px}
+  .pv-art img{height:min(64dvh,760px)}
+  .pv-title{font-size:24px}
 }
 .cols{display:grid;grid-template-columns:1fr 1fr 1fr;gap:24px;align-items:end}
 
@@ -534,7 +543,6 @@ html.js .rv-scale.in{opacity:1;transform:none}
   .work{border:1px solid var(--border);grid-template-columns:1fr}
   .work-art{height:190px}
   .pv-backdrop{padding:12px}
-  .pv-art img{max-height:44dvh}
   .hero-sub{grid-template-columns:1fr;text-align:center}
   .hero-sub .right,.hero-sub .left{display:none}
   .tilted{gap:var(--ws)}
@@ -552,6 +560,7 @@ html.js .rv-scale.in{opacity:1;transform:none}
 @media(prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+  body::before{animation:none!important}
   body.leaving-fwd,body.leaving-back{transform:none}
 }
 /* lightbox prev/next row (works modal) */
@@ -561,7 +570,7 @@ html.js .rv-scale.in{opacity:1;transform:none}
 .contact-pill{position:fixed;left:auto;right:22px;top:14px;z-index:60;display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;text-decoration:none;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:12px 20px;transition:border-color .2s ease,transform .3s ease}
 .contact-pill:hover{border-color:var(--text)}
 @supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
-  .contact-pill{background:rgba(13,16,20,.55);-webkit-backdrop-filter:blur(16px) saturate(1.3);backdrop-filter:blur(16px) saturate(1.3);text-shadow:0 1px 14px rgba(13,16,20,.5)}
+  .contact-pill{background:rgba(13,16,20,.62);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);text-shadow:0 1px 14px rgba(13,16,20,.5)}
 }
 @media(max-width:640px){
   .contact-pill{left:50%;right:auto;top:auto;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%)}

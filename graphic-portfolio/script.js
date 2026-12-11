@@ -390,16 +390,101 @@ const WORKS = [
       setTimeout(()=>smoothTo("#workIndex"), 80);
     }
   }
-  // project preview — full metadata only on click
+  // project preview — reference-style detail: poster stage + caption below.
+  // Colours are sampled from the poster itself (canvas), cached per source;
+  // the fallback palette keeps the row populated if sampling is blocked (CORS).
+  const COLOUR_CACHE = {};
+  const COLOUR_FALLBACK = ["#141B20","#E8E6DF","#B9BDC2","#34414A","#6E5D4F"];
+  let colourToken = 0;
+  function thumbURL(src){ return RESP_SRC.has(src) ? src.replace(/\.l\.jpg$/,".640.jpg") : src; }
+  function renderColours(hexes){
+    const box = $("workColours"); if(!box) return;
+    box.innerHTML = hexes.map(h=>`<button type="button" class="pv-swatch" data-hex="${h}" title="${h} — click to copy" aria-label="Copy colour ${h}" style="background:${h}"></button>`).join("");
+  }
+  function sampleColours(im){
+    const c = document.createElement("canvas"); c.width = 48; c.height = 64;
+    const ctx = c.getContext("2d",{willReadFrequently:true}); if(!ctx) return COLOUR_FALLBACK;
+    ctx.drawImage(im,0,0,c.width,c.height);
+    const d = ctx.getImageData(0,0,c.width,c.height).data;
+    const buckets = new Map();
+    for(let p=0;p<d.length;p+=16){
+      if(d[p+3]<200) continue;
+      const r=d[p], g=d[p+1], b=d[p+2], key=((r>>5)<<10)|((g>>5)<<5)|(b>>5);
+      let bk = buckets.get(key); if(!bk){ bk={r:0,g:0,b:0,n:0}; buckets.set(key,bk); }
+      bk.r+=r; bk.g+=g; bk.b+=b; bk.n++;
+    }
+    const sorted = [...buckets.values()].sort((a,b)=>b.n-a.n).map(bk=>({r:Math.round(bk.r/bk.n),g:Math.round(bk.g/bk.n),b:Math.round(bk.b/bk.n)}));
+    const hex = o=>"#"+[o.r,o.g,o.b].map(v=>v.toString(16).padStart(2,"0")).join("").toUpperCase();
+    const pick = [];
+    for(const minD of [96,56,28]){
+      for(const col of sorted){
+        if(pick.length>=5) break;
+        if(pick.some(p=>{ const dr=p.r-col.r,dg=p.g-col.g,db=p.b-col.b; return dr*dr+dg*dg+db*db<minD*minD; })) continue;
+        pick.push(col);
+      }
+      if(pick.length>=5) break;
+    }
+    return pick.length ? pick.map(hex) : COLOUR_FALLBACK;
+  }
+  function extractColours(src){
+    const full = posterURL(src); const token = ++colourToken;
+    if(COLOUR_CACHE[full]){ renderColours(COLOUR_CACHE[full]); return; }
+    const im = new Image(); if(/^https?:\/\//.test(full)) im.crossOrigin = "anonymous";
+    im.onload = ()=>{ if(token!==colourToken) return; let hexes; try{ hexes = sampleColours(im); }catch(e){ hexes = COLOUR_FALLBACK; } COLOUR_CACHE[full]=hexes; renderColours(hexes); };
+    im.onerror = ()=>{ if(token===colourToken) renderColours(COLOUR_FALLBACK); };
+    im.src = full;
+  }
+  function syncGlow(src){ const g = $("workGlow"); if(g){ const gs = posterURL(src); if(g.getAttribute("src")!==gs) g.src = gs; } }
+  // --pw (poster display width) drives caption/close/nav alignment in styles.css;
+  // refresh it on every media load and on resize so the frame stays even per poster
+  function syncPosterWidth(){
+    const box = document.querySelector("#workModal .pv"), media = $("workMedia");
+    if(!box || !media) return;
+    /* offsetWidth (layout size) not getBoundingClientRect: the open animation
+       scales .pv from .985, which would undersize --pw by 1.5% permanently */
+    const apply = ()=>{ if(media.naturalWidth) box.style.setProperty("--pw", Math.round(media.offsetWidth || media.getBoundingClientRect().width) + "px"); };
+    if(media.complete && media.naturalWidth) apply();
+    if(!media.dataset.pwBound){
+      media.dataset.pwBound = "1";
+      media.addEventListener("load", apply);
+      if(window.ResizeObserver) new ResizeObserver(apply).observe(media);
+    }
+  }
+  window.addEventListener("resize", syncPosterWidth, {passive:true});
+  // poster zoom (+ toolbar button / click poster): scale up, drag to pan, reset per poster
+  let posterZoomed = false, panX = 0, panY = 0, panDrag = null;
+  function setZoom(on){
+    posterZoomed = on; if(!on){ panX = 0; panY = 0; }
+    const box = document.querySelector("#workModal .pv");
+    if(box){ box.classList.toggle("zoomed", on); box.style.setProperty("--zx", panX + "px"); box.style.setProperty("--zy", panY + "px"); }
+    const zb = $("pvBarZoom"); if(zb) zb.setAttribute("aria-pressed", String(on));
+  }
+  // fade transition: poster fades out, swaps at full fade, fades back in
+  let fadeTimer = 0;
+  function fadeTransition(midFn){
+    const box = document.querySelector("#workModal .pv");
+    if(!box || matchMedia("(prefers-reduced-motion: reduce)").matches){ if(midFn) midFn(); return; }
+    clearTimeout(fadeTimer);
+    box.classList.add("fading");
+    fadeTimer = setTimeout(()=>{ if(midFn) midFn(); box.classList.remove("fading"); }, 300);
+  }
+  function fadeIn(){
+    const media = $("workMedia");
+    if(!media || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    media.style.transition = "none"; media.style.opacity = "0";
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{ media.style.transition = ""; media.style.opacity = ""; }));
+  }
   function openWork(i, quiet){
     const w = WORKS[i]; if(!w || !$("workModal")) return;
     openWorkIdx = i;
+    setZoom(false); panDrag = null;
     // variants: extra images per work (defaults to the main image)
     const vs = (w.variants && w.variants.length) ? w.variants : [{ label:"VERSION 01", img:w.img, fb:w.fb }];
     const media = $("workMedia");
     function showVariant(v){
       const it = vs[v] || vs[0];
       if(media){ setImg(media, it.img, it.fb||w.fb, "lightbox"); media.alt = w.title + " — " + it.label; }
+      syncGlow(it.img); syncPosterWidth(); extractColours(it.img);
       document.querySelectorAll("#workVariants button").forEach((x,xi)=>x.classList.toggle("on", xi === v));
     }
     if($("workVariants")) $("workVariants").innerHTML = vs.map((v,vi)=>`<button type="button" data-v="${vi}">${v.label}</button>`).join("");
@@ -409,13 +494,9 @@ const WORKS = [
     if($("workVariants")) $("workVariants").hidden = !multi;
     showVariant(0);
     if($("workTitle")) $("workTitle").textContent = w.title;
-    // metadata table — real values only (empty and label==value rows dropped)
-    (function(){
-      const fmt = {posters:"Poster",banners:"Banner",layouts:"Layout"}[(w.format||"").toLowerCase()] || "Artwork";
-      const rows = [["Year",w.year],["Type",fmt],["Client",w.client]].filter(([k,v])=>v && String(v).trim() && String(v).trim().toUpperCase()!==k.toUpperCase());
-      if($("workMeta")) $("workMeta").innerHTML = rows.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
-    })();
-    if($("pvCounter")) $("pvCounter").textContent = String(i+1).padStart(2,"0") + " / " + String(WORKS.length).padStart(2,"0");
+    // caption: centred title (above), then dimensions · date · palette row below
+    if($("workDims")) $("workDims").textContent = w.dims || "";
+    if($("workDate")) $("workDate").textContent = w.year || "";
     const m = $("workModal");
     if(!m.classList.contains("open")) lastOpener = document.activeElement;
     m.classList.remove("closing"); m.classList.add("open"); m.setAttribute("aria-hidden","false");
@@ -423,7 +504,7 @@ const WORKS = [
     const pvBox = m.querySelector(".pv");
     if(pvBox && !quiet){
       pvBox.classList.remove("go"); void pvBox.offsetWidth;
-      const kick = ()=>{ pvBox.classList.add("go"); const x=$("workClose"); if(x){ try{ x.focus({preventScroll:true}); }catch(e){} } };
+      const kick = ()=>{ pvBox.classList.add("go"); const x=$("workClose"); if(x){ try{ x.focus({preventScroll:true}); }catch(e){} } fadeIn(); };
       requestAnimationFrame(()=>requestAnimationFrame(kick));
       setTimeout(()=>{ if(!pvBox.classList.contains("go")) kick(); }, 350);
     }
@@ -434,27 +515,103 @@ const WORKS = [
     const w = WORKS[openWorkIdx]; if(!w) return;
     const vs = (w.variants && w.variants.length) ? w.variants : [{ label:"VERSION 01", img:w.img, fb:w.fb }];
     const it = vs[+b.dataset.v] || vs[0];
-    const media = $("workMedia");
-    if(media){ setImg(media, it.img, it.fb||w.fb, "lightbox"); media.alt = w.title + " — " + it.label; }
+    fadeTransition(()=>{
+      const media = $("workMedia");
+      if(media){ setImg(media, it.img, it.fb||w.fb, "lightbox"); media.alt = w.title + " — " + it.label; }
+      syncGlow(it.img); syncPosterWidth(); extractColours(it.img);
+    });
     document.querySelectorAll("#workVariants button").forEach(x=>x.classList.toggle("on", x === b));
   });
-  // lightbox stepping — image crossfade; swaps content mid-fade, instant under reduced motion
-  let stepTimer = 0;
+  // colour swatches copy their hex
+  if($("workColours")) $("workColours").addEventListener("click", e=>{
+    const b = e.target.closest("[data-hex]"); if(!b) return;
+    try{ if(navigator.clipboard) navigator.clipboard.writeText(b.dataset.hex); }catch(err){}
+    const old = b.title; b.title = "Copied " + b.dataset.hex;
+    setTimeout(()=>{ b.title = old; }, 1200);
+  });
+  // bottom viewer toolbar (only rendered inside the open modal): prev / next / zoom / link / shuffle / close
+  if($("pvBarPrev")) $("pvBarPrev").addEventListener("click", ()=>stepWork(-1));
+  if($("pvBarNext")) $("pvBarNext").addEventListener("click", ()=>stepWork(1));
+  if($("pvBarClose")) $("pvBarClose").addEventListener("click", closeWork);
+  if($("pvBarZoom")) $("pvBarZoom").addEventListener("click", ()=>setZoom(!posterZoomed));
+  if($("pvBarShuffle")) $("pvBarShuffle").addEventListener("click", ()=>{
+    if(!WORKS.length || WORKS.length < 2) return;
+    let n = openWorkIdx;
+    while(n === openWorkIdx) n = Math.floor(Math.random() * WORKS.length);
+    fadeTransition(()=>openWork(n, true));
+  });
+  if($("pvBarLink")) $("pvBarLink").addEventListener("click", async ()=>{
+    const b = $("pvBarLink"), old = b.title;
+    let ok = false, urlText = "";
+    try{
+      const u = new URL(location.href);
+      u.search = ""; u.hash = "";
+      u.searchParams.set("work", String(openWorkIdx));
+      urlText = u.toString();
+      if(navigator.clipboard && navigator.clipboard.writeText){ await navigator.clipboard.writeText(urlText); ok = true; }
+    }catch(e){}
+    if(!ok && urlText){
+      try{
+        const ta = document.createElement("textarea");
+        ta.value = urlText; ta.style.position = "fixed"; ta.style.opacity = "0"; ta.style.pointerEvents = "none";
+        document.body.appendChild(ta); ta.select();
+        ok = document.execCommand("copy");
+        ta.remove();
+      }catch(e){}
+    }
+    b.title = ok ? "Link copied" : "Copy failed";
+    setTimeout(()=>{ b.title = old; }, 1400);
+  });
+  // zoom pan: drag the poster while zoomed; click poster toggles zoom in/out
+  // (a drag that actually panned suppresses the click that follows pointerup)
+  (function(){
+    const art = document.querySelector("#workModal .pv-art"); if(!art) return;
+    let suppressClick = false;
+    const clampPan = ()=>{
+      panX = Math.max(-320, Math.min(320, panX)); panY = Math.max(-240, Math.min(240, panY));
+      const box = document.querySelector("#workModal .pv");
+      if(box){ box.style.setProperty("--zx", panX + "px"); box.style.setProperty("--zy", panY + "px"); }
+    };
+    art.addEventListener("pointerdown", e=>{
+      suppressClick = false;
+      if(!posterZoomed) return;
+      panDrag = {x:e.clientX, y:e.clientY, panX, panY, moved:false};
+      art.classList.add("panning");
+      try{ art.setPointerCapture(e.pointerId); }catch(err){}
+    });
+    art.addEventListener("pointermove", e=>{
+      if(!panDrag) return;
+      const dx = e.clientX - panDrag.x, dy = e.clientY - panDrag.y;
+      if(Math.abs(dx) + Math.abs(dy) > 6) panDrag.moved = true;
+      panX = panDrag.panX + dx;
+      panY = panDrag.panY + dy;
+      clampPan();
+    });
+    const endPan = ()=>{
+      if(panDrag && panDrag.moved) suppressClick = true;
+      panDrag = null; art.classList.remove("panning");
+    };
+    art.addEventListener("pointerup", endPan);
+    art.addEventListener("pointercancel", endPan);
+    art.addEventListener("click", e=>{
+      if(suppressClick){ suppressClick = false; return; }
+      /* contains() not closest("img"): pointer capture retargets the click to art itself */
+      if(art.contains(e.target)) setZoom(!posterZoomed);
+    });
+  })();
+  // deep link: works.html?work=<index> opens that poster directly (toolbar copy-link target)
+  try{
+    const qw = new URLSearchParams(location.search).get("work");
+    if(qw !== null && WORKS[+qw]) openWork(+qw);
+  }catch(e){}
+  // lightbox stepping — fade transition; swaps the poster at full fade
   function stepWork(d){
     if(!WORKS.length) return;
     const next = (openWorkIdx + d + WORKS.length) % WORKS.length;
-    const box = document.querySelector("#workModal .pv");
-    if(!box || matchMedia("(prefers-reduced-motion: reduce)").matches){ openWork(next, true); return; }
-    clearTimeout(stepTimer);
-    box.classList.remove("stepping");
-    void box.offsetWidth;
-    box.classList.add("stepping");
     // preload neighbors so the next image is likely decoded already
     [WORKS[next+1],WORKS[next-1]].forEach(n=>{ if(n && n.img){ const im = new Image(); im.src = posterURL(n.img); } });
-    stepTimer = setTimeout(()=>{ openWork(next, true); box.classList.remove("stepping"); }, 200);
+    fadeTransition(()=>openWork(next, true));
   }
-  if($("workPrev")) $("workPrev").addEventListener("click", ()=>stepWork(-1));
-  if($("workNext")) $("workNext").addEventListener("click", ()=>stepWork(1));
   // lightbox swipe — horizontal drag steps works, vertical scroll untouched
   (function(){
     const box = document.querySelector("#workModal .pv"); if(!box) return;
@@ -462,7 +619,7 @@ const WORKS = [
     box.addEventListener("touchstart", e=>{ const t = e.touches[0]; sx = t.clientX; sy = t.clientY; }, {passive:true});
     box.addEventListener("touchend", e=>{
       const t = e.changedTouches[0]; const dx = t.clientX - sx, dy = t.clientY - sy;
-      if(Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) stepWork(dx < 0 ? 1 : -1);
+      if(!posterZoomed && Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) stepWork(dx < 0 ? 1 : -1);
     }, {passive:true});
   })();
   function closeWork(){
@@ -893,22 +1050,6 @@ if(hf) hf.addEventListener("submit", async e=>{
   if(hero){ splitChars(hero); setTimeout(()=>hero.classList.add("in"), 1150); }
 })();
 
-// hero headline fit guard - shrink until one line fits (covers slow or failed
-// webfonts and odd viewports). Only ever shrinks; never grows past the CSS size.
-(function(){
-  const h = document.querySelector(".kai-headline"); if(!h) return;
-  function fit(){
-    h.style.fontSize = "";
-    const max = h.parentElement.clientWidth || innerWidth;
-    let px = parseFloat(getComputedStyle(h).fontSize) || 100, guard = 0;
-    while(h.scrollWidth > max && guard++ < 40 && px > 40){ px *= max / h.scrollWidth; h.style.fontSize = px + "px"; }
-  }
-  fit();
-  if(document.fonts && document.fonts.ready) document.fonts.ready.then(()=>setTimeout(fit, 50));
-  if(document.fonts && document.fonts.load) document.fonts.load('700 100px Oswald').then(()=>fit()).catch(()=>{});
-  let tm = 0;
-  addEventListener("resize", ()=>{ clearTimeout(tm); tm = setTimeout(fit, 200); });
-})();
 // floating contact pill - mobile only: hide on scroll down, return on scroll up
 (function(){
   const pill = document.querySelector(".contact-pill"); if(!pill) return;

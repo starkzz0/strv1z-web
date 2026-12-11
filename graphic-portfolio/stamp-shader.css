@@ -1,0 +1,120 @@
+/* STRV1Z — stamp shader for posters (graphic-portfolio/stamp-shader.css)
+   Recreation of the @loficosmos1 "last shader" clip:
+   Japanese Selvedge Denim × Black Kogei × obsidian postage stamps.
+   - Perforated edge: SVG mask generated from the stamp's box by
+     stamp-shader.js (data-stamp-mask) — white sheet, black punched holes
+     evenly spaced along the perimeter of a 4:5 stamp.
+   - Selvedge denim: fine warp/weft weave overlay (.stamp__weave),
+     strongest in [data-mode="denim"].
+   - Black Kogei / obsidian: grayscale + contrast crush of the poster art,
+     black paper, and a specular gloss blob that follows the pointer.
+   - Tilt: pointermove sets --rx/--ry/--mx/--my/--dx/--dy on [data-stamp];
+     rotation is capped for prefers-reduced-motion (JS skips it entirely).
+   Usage:
+     <div class="stamp" data-stamp data-mode="kogei">
+       <div class="stamp__paper">
+         <div class="stamp__art"><img ...><i class="stamp__weave"></i><i class="stamp__gloss"></i></div>
+         <span class="stamp__label">STRV1Z · POSTER · 2026</span>
+       </div>
+     </div>
+   Used by stamp-demo.html; the [data-stamp] element carries the tilt. */
+
+.stamp{
+  --mx:50%; --my:50%; --dx:0; --dy:0;
+  --rx:0deg; --ry:0deg;
+  --gloss:.5; --weave:.22;
+  position:relative;
+  aspect-ratio:4/5;
+  perspective:900px;
+  transform-style:preserve-3d;
+  outline:none;
+}
+.stamp__tilt{
+  --mx:50%; --my:50%; --dx:0; --dy:0;
+  --rx:0deg; --ry:0deg;
+  position:absolute; inset:0;
+  transform:rotateX(var(--rx)) rotateY(var(--ry));
+  transform-style:preserve-3d;
+  will-change:transform;
+}
+.stamp__paper{
+  position:absolute; inset:0;
+  background:#EFE9DC;
+  padding:4.5% 4.5% 11%;
+  /* shadow lives on the parent (.stamp filter: drop-shadow in the demo) so
+     it follows the perforated alpha shape instead of being clipped by it */
+  transition:background .45s ease;
+}
+.stamp__art{
+  position:relative;
+  width:100%; height:100%;
+  overflow:hidden;
+  background:#14161A;
+}
+.stamp__art img{
+  display:block; width:100%; height:100%;
+  object-fit:cover;
+  transform:scale(1.07) translate3d(calc(var(--dx,0) * -7px), calc(var(--dy,0) * -7px), 0);
+  transition:filter .45s ease;
+  will-change:transform;
+}
+.stamp__weave,.stamp__gloss{
+  position:absolute; inset:0;
+  pointer-events:none;
+}
+/* selvedge denim warp/weft */
+.stamp__weave{
+  opacity:var(--weave);
+  mix-blend-mode:overlay;
+  background:
+    repeating-linear-gradient(90deg, rgba(0,0,0,.30) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(0deg, rgba(255,255,255,.18) 0 1px, transparent 1px 4px);
+}
+/* obsidian gloss — radial highlight tracking the pointer, over a diagonal sheen */
+.stamp__gloss{
+  opacity:var(--gloss);
+  mix-blend-mode:screen;
+  background:
+    radial-gradient(58% 44% at var(--mx) var(--my), rgba(255,255,255,.27), rgba(255,255,255,.07) 42%, transparent 68%),
+    linear-gradient(115deg, transparent 38%, rgba(255,255,255,.16) 48%, transparent 62%);
+}
+.stamp__label{
+  position:absolute; left:0; right:0; bottom:3.2%;
+  text-align:center;
+  font-family:"Space Mono",ui-monospace,monospace;
+  font-size:clamp(8px,1.1cqw,11px);
+  letter-spacing:.28em;
+  text-transform:uppercase;
+  color:#454034;
+  transition:color .45s ease;
+}
+/* the stamp body itself tilts (demo page) */
+.stamp[data-stamp] .stamp__paper{
+  transform:rotateX(var(--rx)) rotateY(var(--ry));
+  will-change:transform;
+}
+
+/* ---------- modes (data-mode on .stamp) ---------- */
+[data-mode="denim"]{ --weave:.5; --gloss:.4; }
+[data-mode="denim"] .stamp__art img,
+.stamp__art[data-mode="denim"] img{ filter:saturate(.68) contrast(1.07) brightness(.95); }
+/* selvedge edge: the white warp edge with its red line, just inside the art */
+[data-mode="denim"] .stamp__art::after{
+  content:""; position:absolute; top:0; bottom:0; right:5px; width:3px;
+  background:linear-gradient(90deg, transparent 0 40%, #B33A2B 40% 60%, transparent 60%);
+  opacity:.75; pointer-events:none;
+}
+[data-mode="kogei"]{ --weave:.55; --gloss:.65; }
+[data-mode="kogei"] .stamp__paper{ background:#111214; }
+[data-mode="kogei"] .stamp__label{ color:#B9BDC4; }
+[data-mode="kogei"] .stamp__art img{ filter:grayscale(1) contrast(1.5) brightness(.62); }
+
+[data-mode="obsidian"]{ --weave:.3; --gloss:1; }
+[data-mode="obsidian"] .stamp__paper{ background:#08080A; }
+[data-mode="obsidian"] .stamp__label{ color:#C9CED6; }
+[data-mode="obsidian"] .stamp__art img{ filter:grayscale(1) contrast(1.65) brightness(.5); }
+
+@media (prefers-reduced-motion:reduce){
+  .stamp[data-stamp] .stamp__paper,.stamp__tilt{ transform:none !important; }
+  .stamp__art img{ transform:scale(1.07) !important; }
+}

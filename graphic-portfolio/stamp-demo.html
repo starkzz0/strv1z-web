@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<!--
+  STRV1Z — stamp shader demo (graphic-portfolio/stamp-demo.html)
+  Recreation of the @loficosmos1 clip: light page with floating poster
+  stamps, click one to zoom into the dark Black Kogei / obsidian detail.
+  Assets: stamp-shader.css + stamp-shader.js (shared with index/works).
+  Posters: images/feat-1.l.jpg (Persona Gold), images/feat-2.l.jpg (Egress),
+  or upload your own — export renders a 1200x1500 PNG stamp on canvas.
+-->
+<html lang="en" class="dark">
+<head>
+<style>html{background:#0B0E12}</style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>strv1z — Stamp Shader · Posters</title>
+<meta name="description" content="Poster stamp shader demo — selvedge denim, Black Kogei and obsidian stamps for strv1z posters." />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css?v=138" />
+<link rel="stylesheet" href="stamp-shader.css?v=5" />
+<style>
+  /* demo page — scoped with .stamp-demo so integration pages are unaffected */
+  .stamp-demo{background:rgba(13,16,20,.86);}
+  .stamp-demo .demo-head{max-width:88rem;margin:0 auto;padding:118px 28px 0;}
+  .stamp-demo .demo-title{font-family:var(--serif);font-style:italic;font-weight:400;font-size:clamp(2.4rem,6vw,5rem);line-height:1.02;margin:0;}
+  .stamp-demo .demo-sub{font-family:var(--mono);font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin:16px 0 0;}
+  /* light paper stage, as in the reference clip */
+  .stamp-demo .demo-stage{
+    position:relative; margin:34px auto 0; max-width:88rem; height:min(68vh,640px); min-height:440px;
+    background:#EDE8DF; overflow:hidden; border:1px solid var(--border);
+  }
+  .stamp-demo .demo-stage::after{
+    content:"Works"; position:absolute; right:28px; bottom:18px;
+    font-family:var(--serif); font-style:italic; font-size:clamp(44px,7vw,92px); line-height:1; color:#17150F;
+  }
+  .stamp-demo .demo-stage-tag{
+    position:absolute; left:28px; bottom:22px; z-index:3;
+    font-family:var(--serif); font-style:italic; font-size:clamp(20px,2.6vw,32px); line-height:1.15; color:#17150F; max-width:340px;
+  }
+  .stamp-demo .demo-stage .stamp{position:absolute; cursor:pointer; z-index:2; filter:drop-shadow(0 18px 22px rgba(24,20,12,.35));}
+  .stamp-focus .stamp{filter:drop-shadow(0 26px 34px rgba(0,0,0,.85));}
+  .stamp-demo .demo-stage .stamp.s1{width:min(300px,34vw); left:6%;  top:10%; transform:rotate(-8deg);}
+  .stamp-demo .demo-stage .stamp.s2{width:min(340px,38vw); left:36%; top:18%; transform:rotate(-3deg); z-index:3;}
+  .stamp-demo .demo-stage .stamp.s3{width:min(280px,32vw); right:7%; top:6%;  transform:rotate(7deg);}
+  .stamp-demo .demo-stage .stamp:focus-visible{outline:2px solid #17150F; outline-offset:4px;}
+  /* controls */
+  .stamp-demo .demo-controls{
+    max-width:88rem; margin:0 auto; padding:26px 28px 0;
+    display:flex; flex-wrap:wrap; gap:18px 34px; align-items:end;
+  }
+  .stamp-demo .ctl{display:grid; gap:8px;}
+  .stamp-demo .ctl > span{font-family:var(--mono); font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--muted);}
+  .stamp-demo .ctl-row{display:flex; flex-wrap:wrap; gap:8px; align-items:center;}
+  .stamp-demo .chip-btn{
+    font-family:var(--mono); font-size:11px; letter-spacing:.12em; text-transform:uppercase;
+    background:transparent; color:var(--muted); border:1px solid var(--border); border-radius:999px;
+    padding:9px 16px; cursor:pointer; transition:color .2s ease,border-color .2s ease,background .2s ease;
+  }
+  .stamp-demo .chip-btn:hover{color:var(--text); border-color:var(--text);}
+  .stamp-demo .chip-btn.on{background:var(--hl); color:var(--on-hl); border-color:var(--hl); font-weight:700;}
+  .stamp-demo input[type="range"]{width:170px; accent-color:#E6EBF0;}
+  .stamp-demo .ctl-out{font-family:var(--mono); font-size:11px; color:var(--muted); min-width:38px;}
+  .stamp-demo .demo-note{max-width:88rem; margin:0 auto; padding:20px 28px 64px; font-family:var(--mono); font-size:12px; letter-spacing:.08em; color:var(--muted);}
+  /* dark focus zoom — the middle of the reference clip */
+  .stamp-focus{
+    position:fixed; inset:0; z-index:120; display:grid; place-items:center; padding:28px;
+    background:#131313; opacity:0; visibility:hidden; pointer-events:none;
+    transition:opacity .35s ease, visibility 0s linear .35s;
+  }
+  .stamp-focus.open{opacity:1; visibility:visible; pointer-events:auto; transition:opacity .35s ease, visibility 0s;}
+  .stamp-focus .stamp{width:min(430px,86vw);}
+  .stamp-focus .focus-x{
+    position:absolute; top:18px; right:18px; z-index:2;
+    font-family:var(--mono); font-size:11px; letter-spacing:.14em; text-transform:uppercase;
+    background:rgba(230,235,240,.08); color:var(--text); border:1px solid rgba(230,235,240,.35);
+    border-radius:999px; padding:10px 18px; cursor:pointer;
+  }
+  .stamp-focus .focus-x:hover{border-color:var(--text);}
+  .stamp-focus .focus-cap{
+    position:absolute; left:0; right:0; bottom:20px; text-align:center;
+    font-family:var(--mono); font-size:11px; letter-spacing:.22em; text-transform:uppercase; color:#9AA3AD;
+  }
+  @media(max-width:640px){
+    .stamp-demo .demo-stage{height:56vh; min-height:380px;}
+    .stamp-demo .demo-stage .stamp.s1{left:2%; top:6%;}
+    .stamp-demo .demo-stage .stamp.s2{left:34%; top:26%;}
+    .stamp-demo .demo-stage .stamp.s3{right:2%; top:4%;}
+    .stamp-demo .demo-stage-tag{display:none;}
+  }
+</style>
+</head>
+<body class="stamp-demo">
+<div data-stamp-demo>
+  <header class="lereve-nav" id="siteHeader">
+    <a class="lereve-brand" href="index.html">Strv1z</a>
+    <nav class="lereve-links">
+      <a href="index.html">Home</a>
+      <a href="works.html">Works</a>
+      <a href="stamp-demo.html" class="active" aria-current="page">Stamp Shader</a>
+    </nav>
+  </header>
+
+  <div class="demo-head">
+    <h1 class="demo-title">Designing artifacts<br>that feel alive.</h1>
+    <p class="demo-sub">Stamp shader for posters — Selvedge Denim × Black Kogei × Obsidian</p>
+  </div>
+
+  <!-- scattered stamps on the light page (0-2s of the reference clip) -->
+  <section class="demo-stage" aria-label="Poster stamps — move your pointer over a stamp, click to zoom">
+    <div class="stamp s3" data-stamp data-mode="color" tabindex="0" role="button" aria-label="Egress poster stamp — activate to zoom">
+      <div class="stamp__paper" data-stamp-mask>
+        <div class="stamp__art"><img src="images/feat-2.l.jpg" alt="Egress — pale collage poster by strv1z"><i class="stamp__weave"></i><i class="stamp__gloss"></i></div>
+        <span class="stamp__label">strv1z · egress · 2025</span>
+      </div>
+    </div>
+    <div class="stamp s1" data-stamp data-mode="denim" tabindex="0" role="button" aria-label="Persona Gold poster stamp in selvedge denim style — activate to zoom">
+      <div class="stamp__paper" data-stamp-mask>
+        <div class="stamp__art"><img src="images/feat-1.l.jpg" alt="Persona Gold — grunge anime poster by strv1z"><i class="stamp__weave"></i><i class="stamp__gloss"></i></div>
+        <span class="stamp__label">strv1z · persona gold · 2025</span>
+      </div>
+    </div>
+    <div class="stamp s2" data-stamp data-mode="kogei" tabindex="0" role="button" aria-label="Persona Gold poster stamp in Black Kogei style — activate to zoom">
+      <div class="stamp__paper" data-stamp-mask>
+        <div class="stamp__art"><img src="images/feat-1.l.jpg" alt="Persona Gold — black Kogei poster stamp by strv1z"><i class="stamp__weave"></i><i class="stamp__gloss"></i></div>
+        <span class="stamp__label">strv1z · black kogei · 2026</span>
+      </div>
+    </div>
+    <p class="demo-stage-tag">Designing artifacts<br>that feel alive.</p>
+  </section>
+
+  <!-- controls -->
+  <section class="demo-controls" aria-label="Stamp controls">
+    <div class="ctl">
+      <span id="modeName">Style — Colour</span>
+      <div class="ctl-row" role="group" aria-label="Stamp style">
+        <button type="button" class="chip-btn on" data-mode-btn="color">Colour</button>
+        <button type="button" class="chip-btn" data-mode-btn="denim">Selvedge Denim</button>
+        <button type="button" class="chip-btn" data-mode-btn="kogei">Black Kogei</button>
+        <button type="button" class="chip-btn" data-mode-btn="obsidian">Obsidian</button>
+      </div>
+    </div>
+    <div class="ctl">
+      <span>Poster</span>
+      <div class="ctl-row" role="group" aria-label="Poster image">
+        <button type="button" class="chip-btn on" data-poster-btn="images/feat-1.l.jpg">Persona Gold</button>
+        <button type="button" class="chip-btn" data-poster-btn="images/feat-2.l.jpg">Egress</button>
+        <label class="chip-btn" for="posterUpload" style="cursor:pointer">Upload yours</label>
+        <input id="posterUpload" type="file" accept="image/*" hidden>
+      </div>
+    </div>
+    <div class="ctl">
+      <span><label for="glossRange">Obsidian gloss</label></span>
+      <div class="ctl-row"><input id="glossRange" type="range" min="0" max="100" value="50"><span class="ctl-out" id="glossRangeOut">50%</span></div>
+    </div>
+    <div class="ctl">
+      <span><label for="weaveRange">Denim weave</label></span>
+      <div class="ctl-row"><input id="weaveRange" type="range" min="0" max="100" value="22"><span class="ctl-out" id="weaveRangeOut">22%</span></div>
+    </div>
+    <div class="ctl">
+      <span><label for="tiltRange">Tilt</label></span>
+      <div class="ctl-row"><input id="tiltRange" type="range" min="0" max="160" value="100"><span class="ctl-out" id="tiltRangeOut">100%</span></div>
+    </div>
+    <div class="ctl">
+      <span>Export</span>
+      <div class="ctl-row"><button type="button" class="chip-btn" id="exportPNG">Download PNG stamp ↓</button></div>
+    </div>
+  </section>
+
+  <p class="demo-note">Move your pointer over a stamp — gloss and parallax follow it. Click a stamp to zoom into the dark detail. Style buttons restyle every stamp; export renders the first stamp at 1200 × 1500.</p>
+</div>
+
+<!-- dark focus zoom (5-7s of the reference clip) -->
+<div class="stamp-focus" id="stampFocus" role="dialog" aria-modal="true" aria-label="Poster stamp detail">
+  <button type="button" class="focus-x" id="focusClose">← All stamps</button>
+  <div class="stamp" data-stamp data-mode="obsidian">
+    <div class="stamp__paper" data-stamp-mask>
+      <div class="stamp__art"><img src="images/feat-1.l.jpg" alt="Poster stamp detail in obsidian black"><i class="stamp__weave"></i><i class="stamp__gloss"></i></div>
+      <span class="stamp__label">strv1z · obsidian · 2026</span>
+    </div>
+  </div>
+  <p class="focus-cap" id="focusMode">Black Kogei × Obsidian — move to tilt · Esc to close</p>
+</div>
+
+<script src="stamp-shader.js?v=3"></script>
+</body>
+</html>
